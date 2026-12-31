@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Architecture Interactive - Zero-Bloat AI Harness</title>
+<style>
+  :root {
+    --bg: #0b1120;
+    --panel: #111827;
+    --card: #1e293b;
+    --border: #334155;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --green: #34d399;
+    --amber: #fbbf24;
+    --purple: #a78bfa;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+  }
+  header {
+    padding: 16px 24px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+  header h1 { margin: 0; font-size: 18px; color: var(--accent); }
+  header p { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+  .filters { display: flex; flex-wrap: wrap; gap: 8px; }
+  .filter-btn {
+    background: var(--card);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 12px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .filter-btn.active { background: var(--accent); color: #0f172a; font-weight: 600; border-color: var(--accent); }
+  .layout {
+    display: grid;
+    grid-template-columns: 1fr 360px;
+    flex: 1;
+  }
+  @media (max-width: 960px) {
+    .layout { grid-template-columns: 1fr; }
+  }
+  .canvas {
+    padding: 24px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 18px;
+    align-content: start;
+  }
+  .layer {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .layer-title {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 8px;
+    margin-bottom: 4px;
+  }
+  .node {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--accent);
+    border-radius: 8px;
+    padding: 10px 12px;
+    cursor: pointer;
+    transition: transform 0.12s ease, border-color 0.12s ease;
+  }
+  .node:hover, .node.selected {
+    transform: translateY(-2px);
+    border-color: var(--accent);
+    background: #263349;
+  }
+  .node[data-layer="cadrage"] { border-left-color: var(--amber); }
+  .node[data-layer="router"] { border-left-color: var(--accent); }
+  .node[data-layer="sandbox"] { border-left-color: var(--green); }
+  .node[data-layer="memory"] { border-left-color: var(--purple); }
+  .node.dimmed { opacity: 0.25; }
+  .node strong { display: block; font-size: 14px; margin-bottom: 4px; }
+  .node span { font-size: 12px; color: var(--muted); }
+  aside {
+    background: var(--panel);
+    border-left: 1px solid var(--border);
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .badge {
+    display: inline-block;
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    background: #0284c733;
+    color: var(--accent);
+    width: fit-content;
+  }
+  .meta-box {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  code {
+    font-family: ui-monospace, monospace;
+    background: #0f172a;
+    padding: 2px 5px;
+    border-radius: 4px;
+    color: var(--green);
+    font-size: 12px;
+  }
+  .flow-bar {
+    padding: 10px 24px;
+    background: #0f172a;
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--muted);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+  }
+  .step-pill {
+    background: var(--card);
+    border: 1px solid var(--border);
+    padding: 4px 10px;
+    border-radius: 6px;
+    color: var(--text);
+  }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Zero-Bloat AI Harness - Architecture Interactive</h1>
+    <p>Windows et Linux | VS Code, GitHub Copilot, Codex et Antigravity</p>
+  </div>
+  <div class="filters">
+    <button class="filter-btn active" onclick="filterLayer('all', this)">Toutes les couches</button>
+    <button class="filter-btn" onclick="filterLayer('cadrage', this)">1. Cadrage</button>
+    <button class="filter-btn" onclick="filterLayer('router', this)">2. Routeur MCP</button>
+    <button class="filter-btn" onclick="filterLayer('sandbox', this)">3. Execution Isolee</button>
+    <button class="filter-btn" onclick="filterLayer('memory', this)">4. Relais & Memoire</button>
+  </div>
+</header>
+
+<div class="flow-bar">
+  <span>Flux obligatoire :</span>
+  <span class="step-pill">1. grill-me / plannotator</span>
+  <span>puis</span>
+  <span class="step-pill">2. preflight_triage + trail</span>
+  <span>puis</span>
+  <span class="step-pill">3. preflight_init + codemode_exec</span>
+  <span>puis</span>
+  <span class="step-pill">4. verify_all + verify_gate + HANDOFF.md</span>
+</div>
+
+<div class="layout">
+  <div class="canvas" id="canvas"></div>
+  <aside>
+    <span class="badge" id="detail-layer">Architecture globale</span>
+    <h2 id="detail-title" style="margin:0;font-size:18px;">Selectionnez un composant</h2>
+    <div class="meta-box" id="detail-desc">Cliquez sur un bloc a gauche pour afficher son fichier source, son role dans l'economie de jetons et ses commandes exactes.</div>
+    <div class="meta-box">
+      <strong>Fichier / Point d'entree :</strong><br>
+      <code id="detail-file">install.py</code>
+    </div>
+    <div class="meta-box">
+      <strong>Outils / Commandes :</strong><br>
+      <span id="detail-tools">python install.py</span>
+    </div>
+  </aside>
+</div>
+
+<script>
+const NODES = [
+  {
+    id: "agents",
+    layer: "cadrage",
+    layerLabel: "1. Clients & Cadrage",
+    title: "Agents IA & IDE",
+    sub: "VS Code, Copilot, Codex, Antigravity",
+    file: "install.py -> AGENTS.md / GEMINI.md / mcp.json",
+    tools: "Configuration unifiee Windows (%APPDATA%) et Linux (~/.config)",
+    desc: "Synchronise les memes regles et les memes serveurs MCP sur tous vos agents. Permet de changer d'IA gratuite des qu'un quota est atteint."
+  },
+  {
+    id: "grill",
+    layer: "cadrage",
+    layerLabel: "1. Clients & Cadrage",
+    title: "grill-me & plannotator",
+    sub: "Questions ciblees et revue web locale",
+    file: "skills/grill-me/SKILL.md + skills/plannotator/scripts/plannotator.py",
+    tools: "python3 ~/.agents/skills/plannotator/scripts/plannotator.py",
+    desc: "Force l'agent a poser 3 a 5 questions courtes avant de coder et ouvre une interface web locale pour annoter un plan ligne par ligne."
+  },
+  {
+    id: "last30",
+    layer: "cadrage",
+    layerLabel: "1. Clients & Cadrage",
+    title: "last30days & archify",
+    sub: "Veille 30 jours et schemas HTML",
+    file: "skills/last30days/scripts/last30days.py + skills/archify/SKILL.md",
+    tools: "API GitHub Issues + Hacker News Algolia + export HTML autonome",
+    desc: "Recupere les correctifs recents des 30 derniers jours avant de deviner un contournement et genere des diagrammes interactifs sans dependance."
+  },
+  {
+    id: "codemode",
+    layer: "router",
+    layerLabel: "2. Routeur MCP (code-mode)",
+    title: "Serveur code-mode (Node.js)",
+    sub: "Chargement paresseux en 5 outils",
+    file: "mcp-code-mode/index.js",
+    tools: "preflight_triage, search_tools, run_code, verify_gate, save_lesson",
+    desc: "Evite de charger des dizaines de schemas JSON dans le contexte. L'agent decouvre et chaine les outils MCP via un bac a sable JavaScript."
+  },
+  {
+    id: "trail",
+    layer: "router",
+    layerLabel: "2. Routeur MCP (code-mode)",
+    title: "Trail (@trailhq/trail-code)",
+    sub: "Cartographie AST sans appel LLM",
+    file: "mcp-code-mode/index.js (UPSTREAM_SERVERS.trail)",
+    tools: "map, skeleton, callers, ask, blast, note",
+    desc: "Indexe localement les fonctions, classes et dependances du depot. Economise plus de 80 % des jetons de lecture de code."
+  },
+  {
+    id: "rea_rtk",
+    layer: "router",
+    layerLabel: "2. Routeur MCP (code-mode)",
+    title: "REA, DevTools & Filtre RTK",
+    sub: "Binaire/APK, navigateur et logs compacts",
+    file: "mcp-code-mode/index.js (rtkCompress)",
+    tools: "rea mcp, chrome-devtools-mcp, compression ANSI/repetitions",
+    desc: "Analyse les APK/binaires via REA, inspecte le rendu Chrome sur le port 9222 et compresse les logs repetitifs du terminal."
+  },
+  {
+    id: "deepthink",
+    layer: "sandbox",
+    layerLabel: "3. Execution Isolee (deepthinkai)",
+    title: "Snapshot Git Worktree",
+    sub: "Modifications isolees et anti-suppression",
+    file: "mcp/server.py + skills/deepthinkai/scripts/preflight.py",
+    tools: "preflight_init, codemode_exec, ctx.parallel, session_close",
+    desc: "Isole chaque modification dans un worktree Git temporaire avant promotion sur la branche principale et bloque les suppressions non autorisees."
+  },
+  {
+    id: "guards",
+    layer: "sandbox",
+    layerLabel: "3. Execution Isolee (deepthinkai)",
+    title: "Gardes Qualite & Benchmark",
+    sub: "Ponytail, RTK, Style et AutoResearch",
+    file: "mcp/server.py + skills/deepthinkai/scripts/text_guard.py",
+    tools: "verify_all(benchmark_cmd), ctx.clean_text(), diff_bloat_warning (> 400 lignes)",
+    desc: "Nettoie la typographie, signale les diffs trop volumineux et execute un benchmark de performance avant de valider la promotion."
+  },
+  {
+    id: "handoff",
+    layer: "memory",
+    layerLabel: "4. Relais & Memoire Git",
+    title: ".ai-context/HANDOFF.md & NAPKIN.md",
+    sub: "Changement d'IA ou de PC sans perte",
+    file: ".ai-context/HANDOFF.md + .ai-context/NAPKIN.md",
+    tools: "git pull + trail build + preflight_triage",
+    desc: "Conserve l'etat exact du projet et les lecons apprises dans Git. Permet de passer de Windows a Linux ou de Codex a Copilot instantanement."
+  },
+  {
+    id: "office",
+    layer: "memory",
+    layerLabel: "4. Relais & Memoire Git",
+    title: "office-pdf-docs & Guide PDF",
+    sub: "Export Word, PPTX, Excel et PDF",
+    file: "skills/office-pdf-docs/scripts/office_helper.py + GUIDE_HARNESS_IA.pdf",
+    tools: "python-docx, python-pptx, openpyxl, fpdf2, pypdf",
+    desc: "Genere des livrables bureautiques et PDF propres dans un environnement virtuel Python isole sans polluants typographiques."
+  }
+];
+
+const LAYERS = [
+  { key: "cadrage", label: "1. Clients & Cadrage" },
+  { key: "router", label: "2. Routeur MCP (code-mode)" },
+  { key: "sandbox", label: "3. Execution Isolee (deepthinkai)" },
+  { key: "memory", label: "4. Relais Git & Livrables" }
+];
+
+function render() {
+  const canvas = document.getElementById("canvas");
+  canvas.innerHTML = "";
+  for (const layer of LAYERS) {
+    const col = document.createElement("div");
+    col.className = "layer";
+    col.innerHTML = `<div class="layer-title">${layer.label}</div>`;
+    for (const n of NODES.filter(x => x.layer === layer.key)) {
+      const card = document.createElement("div");
+      card.className = "node";
+      card.dataset.layer = n.layer;
+      card.dataset.id = n.id;
+      card.innerHTML = `<strong>${n.title}</strong><span>${n.sub}</span>`;
+      card.onclick = () => selectNode(n, card);
+      col.appendChild(card);
+    }
+    canvas.appendChild(col);
+  }
+}
+
+function selectNode(n, cardEl) {
+  document.querySelectorAll(".node").forEach(el => el.classList.remove("selected"));
+  cardEl.classList.add("selected");
+  document.getElementById("detail-layer").textContent = n.layerLabel;
+  document.getElementById("detail-title").textContent = n.title;
+  document.getElementById("detail-desc").textContent = n.desc;
+  document.getElementById("detail-file").textContent = n.file;
+  document.getElementById("detail-tools").textContent = n.tools;
+}
+
+function filterLayer(layerKey, btn) {
+  document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  document.querySelectorAll(".node").forEach(el => {
+    if (layerKey === "all" || el.dataset.layer === layerKey) {
+      el.classList.remove("dimmed");
+    } else {
+      el.classList.add("dimmed");
+    }
+  });
+}
+
+render();
+selectNode(NODES[3], document.querySelector('[data-id="codemode"]'));
+</script>
+</body>
+</html>

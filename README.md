@@ -24,3 +24,8 @@ Rechargez ensuite VS Code (`Ctrl+Shift+P` -> `Developer: Reload Window`).
 
 1. Chaque projet partage `.ai-context/HANDOFF.md` (etat actuel) et `.ai-context/NAPKIN.md` (regles et bugs resolus) via Git.
 2. Quand vous changez de machine ou atteignez la limite d'une IA gratuite, faites `git pull` puis `trail build` : le nouvel agent reprend exactement au point d'arret sans relire tout le depot.
+
+## Documentation visuelle
+
+- Guide complet : `GUIDE_HARNESS_IA.pdf`
+- Schema d'architecture interactif : ouvrez `docs/architecture-interactive.html` dans votre navigateur.
