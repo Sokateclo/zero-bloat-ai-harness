@@ -1,0 +1,396 @@
+import { Server } from "@modelcontextprotocol/sdk/server/index.js";
+import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import {
+  CallToolRequestSchema,
+  ListToolsRequestSchema,
+} from "@modelcontextprotocol/sdk/types.js";
+import vm from "node:vm";
+import fs from "node:fs";
+import path from "node:path";
+import net from "node:net";
+import { execFileSync } from "node:child_process";
+
+const UPSTREAM_SERVERS = {
+  "chrome-devtools": {
+    command: "npx",
+    args: ["-y", "chrome-devtools-mcp@latest", "--no-usage-statistics", "--browserUrl=http://127.0.0.1:9222"],
+  },
+  rea: {
+    command: "/home/ted/.nvm/versions/node/v24.22.1/bin/node",
+    args: ["/home/ted/.npm/_npx/af752b90495482d7/node_modules/.bin/rea", "mcp"],
+  },
+  trail: {
+    command: "trail",
+    args: ["mcp"],
+  },
+  memory: {
+    command: "npx",
+    args: ["-y", "@modelcontextprotocol/server-memory"],
+    env: {
+      MEMORY_FILE_PATH: "/home/ted/.ai-skills/shared-memory.jsonl",
+    },
+  },
+};
+
+const clients = new Map();
+const toolCache = new Map();
+
+function resolveProjectDir(inputPath) {
+  if (!inputPath || typeof inputPath !== "string") return process.cwd();
+  const expanded = inputPath.startsWith("~")
+    ? path.join(process.env.HOME || "", inputPath.slice(1))
+    : inputPath;
+  const resolved = path.resolve(expanded);
+  try {
+    if (fs.existsSync(resolved) && fs.statSync(resolved).isDirectory()) {
+      return resolved;
+    }
+  } catch {}
+  return process.cwd();
+}
+
+function runGit(cwd, args) {
+  try {
+    return execFileSync("git", args, {
+      cwd,
+      encoding: "utf-8",
+      timeout: 3000,
+      stdio: ["ignore", "pipe", "ignore"],
+    }).trim();
+  } catch {
+    return "";
+  }
+}
+
+function readSnippet(filePath, maxChars = 2500) {
+  try {
+    if (!fs.existsSync(filePath)) return null;
+    const raw = fs.readFileSync(filePath, "utf-8");
+    return raw.length > maxChars ? `${raw.slice(0, maxChars)}\n...[tronqué]` : raw;
+  } catch {
+    return null;
+  }
+}
+
+function checkPort(port, host = "127.0.0.1") {
+  return new Promise((resolve) => {
+    const socket = new net.Socket();
+    let done = false;
+    const finish = (ok) => {
+      if (done) return;
+      done = true;
+      socket.destroy();
+      resolve(ok);
+    };
+    socket.setTimeout(250);
+    socket.once("connect", () => finish(true));
+    socket.once("timeout", () => finish(false));
+    socket.once("error", () => finish(false));
+    socket.connect(port, host);
+  });
+}
+
+function detectStackAndSkills(cwd) {
+  const stack = new Set();
+  const recommendedSkills = new Set(["founder-skill"]);
+  const subdirs = ["", "frontend", "backend", "client", "server"];
+
+  for (const sub of subdirs) {
+    const dir = sub ? path.join(cwd, sub) : cwd;
+    if (!fs.existsSync(dir)) continue;
+
+    if (fs.existsSync(path.join(dir, "pubspec.yaml"))) {
+      stack.add("Flutter / Dart");
+      recommendedSkills.add("awesome-design-md");
+      recommendedSkills.add("figma-mcp-workflow");
+    }
+    if (fs.existsSync(path.join(dir, "platformio.ini")) || fs.existsSync(path.join(dir, "diagram.json"))) {
+      stack.add("Embedded / ESP32 / Wokwi");
+      recommendedSkills.add("embedded-iot");
+    }
+    if (fs.existsSync(path.join(dir, "pyproject.toml")) || fs.existsSync(path.join(dir, "requirements.txt"))) {
+      stack.add("Python");
+      recommendedSkills.add("python-security-audit");
+    }
+
+    const pkgPath = path.join(dir, "package.json");
+    if (fs.existsSync(pkgPath)) {
+      try {
+        const pkg = JSON.parse(fs.readFileSync(pkgPath, "utf-8"));
+        const deps = { ...(pkg.dependencies || {}), ...(pkg.devDependencies || {}) };
+        if (deps["@nestjs/core"]) {
+          stack.add("NestJS");
+          recommendedSkills.add("ts-backend-guard");
+        }
+        if (deps["express"]) {
+          stack.add("Express");
+          recommendedSkills.add("ts-backend-guard");
+        }
+        if (deps["drizzle-orm"]) stack.add("Drizzle ORM");
+        if (deps["@supabase/supabase-js"]) stack.add("Supabase");
+        if (deps["next"] || deps["react"]) {
+          stack.add(deps["next"] ? "Next.js" : "React");
+          recommendedSkills.add("modern-web-guidance");
+          recommendedSkills.add("awesome-design-md");
+          recommendedSkills.add("figma-mcp-workflow");
+        }
+      } catch {}
+    }
+  }
+
+  return {
+    stack: Array.from(stack),
+    recommendedSkills: Array.from(recommendedSkills),
+    hasTrailIndex: fs.existsSync(path.join(cwd, ".trail")),
+  };
+}
+
+async function runPreflightTriage(args = {}) {
+  const cwd = resolveProjectDir(args.project_path);
+  const taskGoal = typeof args.task_goal === "string" ? args.task_goal : "";
+
+  const branch = runGit(cwd, ["branch", "--show-current"]) || "inconnu";
+  const statusLines = runGit(cwd, ["status", "--short"]).split("\n").filter(Boolean);
+  const recentCommits = runGit(cwd, ["log", "-n", "3", "--oneline"]).split("\n").filter(Boolean);
+
+  const handoff = readSnippet(path.join(cwd, ".ai-context", "HANDOFF.md"));
+  const napkin = readSnippet(path.join(cwd, ".ai-context", "NAPKIN.md"));
+  const envInfo = detectStackAndSkills(cwd);
+
+  const portsToProbe = [9222, 3000, 5173, 8080, 8000, 4200];
+  const probeResults = await Promise.all(portsToProbe.map((p) => checkPort(p)));
+  const openPorts = portsToProbe.filter((_, idx) => probeResults[idx]);
+  const chromeDebugReady = openPorts.includes(9222);
+
+  const humanPrerequisites = [];
+  if (!chromeDebugReady) {
+    humanPrerequisites.push({
+      tool: "chrome-devtools",
+      status: "OFFLINE (port 9222 fermé)",
+      userCommandIfNeeded:
+        "google-chrome --remote-debugging-port=9222 --user-data-dir=/tmp/chrome-mcp-profile &",
+    });
+  }
+
+  return {
+    projectDir: cwd,
+    taskGoal,
+    git: {
+      branch,
+      modifiedCount: statusLines.length,
+      statusPreview: statusLines.slice(0, 20),
+      recentCommits,
+    },
+    detectedStack: envInfo.stack,
+    recommendedSkills: envInfo.recommendedSkills,
+    toolRouting: {
+      trail: envInfo.hasTrailIndex
+        ? "PRÊT (.trail détecté) — appeler via code-mode avant d'ouvrir plusieurs fichiers"
+        : "Disponible via code-mode pour indexer/cartographier le dépôt",
+      chromeDevtools: chromeDebugReady
+        ? "PRÊT (port 9222 actif) — inspecter le rendu réel via code-mode"
+        : "NON LANCÉ — si une inspection navigateur est requise, donner la commande userCommandIfNeeded à l'utilisateur",
+      figma:
+        "Serveur MCP natif actif (hors code-mode) — appeler directement les outils figma_* ou demander le lien de frame (Copy link to selection)",
+      memory: "Disponible via code-mode pour stocker/lire les décisions inter-projets",
+    },
+    humanPrerequisites,
+    memoryPolicy:
+      "Si NAPKIN.md contient une ancienne règle qui contredit la branche active ou la demande actuelle, mettre à jour NAPKIN.md immédiatement avant de coder.",
+    aiContext: {
+      handoff,
+      napkin,
+    },
+  };
+}
+
+async function getClient(serverName) {
+  if (clients.has(serverName)) return clients.get(serverName);
+  const cfg = UPSTREAM_SERVERS[serverName];
+  if (!cfg) {
+    throw new Error(`Serveur inconnu: ${serverName}. Disponibles: ${Object.keys(UPSTREAM_SERVERS).join(", ")}`);
+  }
+  const transport = new StdioClientTransport({
+    command: cfg.command,
+    args: cfg.args,
+    env: { ...process.env, ...(cfg.env || {}) },
+    stderr: "ignore",
+  });
+  const client = new Client({ name: `code-mode-${serverName}`, version: "1.0.0" }, { capabilities: {} });
+  await client.connect(transport);
+  clients.set(serverName, client);
+  return client;
+}
+
+async function getServerTools(serverName) {
+  if (toolCache.has(serverName)) return toolCache.get(serverName);
+  const client = await getClient(serverName);
+  const res = await client.listTools();
+  const tools = res.tools || [];
+  toolCache.set(serverName, tools);
+  return tools;
+}
+
+const server = new Server(
+  { name: "code-mode", version: "1.0.0" },
+  { capabilities: { tools: {} } }
+);
+
+server.setRequestHandler(ListToolsRequestSchema, async () => ({
+  tools: [
+    {
+      name: "preflight_triage",
+      description:
+        "À EXÉCUTER EN PREMIER avant toute tâche de code, d'audit ou de debug : inspecte la branche Git, .ai-context/HANDOFF.md et NAPKIN.md, détecte la stack/skills, vérifie si Chrome DevTools (port 9222) et les serveurs locaux tournent, et retourne la stratégie d'outils optimale.",
+      inputSchema: {
+        type: "object",
+        properties: {
+          project_path: {
+            type: "string",
+            description: "Chemin absolu du dépôt cible (défaut: répertoire courant).",
+          },
+          task_goal: {
+            type: "string",
+            description: "Résumé court de l'objectif demandé par l'utilisateur.",
+          },
+        },
+      },
+    },
+    {
+      name: "search_tools",
+      description:
+        "Recherche les outils MCP disponibles sur chrome-devtools, rea, trail ou memory par mot-clé ou par serveur avant d'écrire du code.",
+      inputSchema: {
+        type: "object",
+        properties: {
+          server: {
+            type: "string",
+            description: "Nom optionnel du serveur cible (chrome-devtools, rea, trail, memory).",
+          },
+          keyword: {
+            type: "string",
+            description: "Mot-clé optionnel pour filtrer les outils (ex: console, network, graph, entities).",
+          },
+        },
+      },
+    },
+    {
+      name: "run_code",
+      description:
+        "Exécute un script JavaScript async dans un bac à sable avec callTool(server, tool, args) pour chaîner et filtrer les appels MCP.",
+      inputSchema: {
+        type: "object",
+        properties: {
+          code: {
+            type: "string",
+            description:
+              "Code JS utilisant await callTool('serveur', 'outil', { ... }) et retournant uniquement le résultat filtré.",
+          },
+        },
+        required: ["code"],
+      },
+    },
+  ],
+}));
+
+server.setRequestHandler(CallToolRequestSchema, async (request) => {
+  const { name, arguments: args = {} } = request.params;
+
+  if (name === "preflight_triage") {
+    const report = await runPreflightTriage(args);
+    return {
+      content: [{ type: "text", text: JSON.stringify(report, null, 2) }],
+    };
+  }
+
+  if (name === "search_tools") {
+    const targetServers = args.server ? [args.server] : Object.keys(UPSTREAM_SERVERS);
+    const kw = (args.keyword || "").toLowerCase();
+    const results = [];
+
+    for (const srv of targetServers) {
+      try {
+        const tools = await getServerTools(srv);
+        for (const t of tools) {
+          const hay = `${t.name} ${t.description || ""}`.toLowerCase();
+          if (!kw || hay.includes(kw)) {
+            results.push({
+              server: srv,
+              tool: t.name,
+              description: t.description,
+              inputSchema: t.inputSchema,
+            });
+          }
+        }
+      } catch (err) {
+        results.push({ server: srv, error: err.message });
+      }
+    }
+
+    return {
+      content: [{ type: "text", text: JSON.stringify(results, null, 2) }],
+    };
+  }
+
+  if (name === "run_code") {
+    const logs = [];
+    const callTool = async (serverName, toolName, toolArgs = {}) => {
+      const client = await getClient(serverName);
+      const res = await client.callTool({ name: toolName, arguments: toolArgs });
+      const textParts = (res.content || [])
+        .filter((c) => c.type === "text")
+        .map((c) => c.text)
+        .join("\n");
+      try {
+        return JSON.parse(textParts);
+      } catch {
+        return textParts || res;
+      }
+    };
+
+    const sandbox = {
+      callTool,
+      console: {
+        log: (...m) => logs.push(m.map(String).join(" ")),
+        warn: (...m) => logs.push(m.map(String).join(" ")),
+        error: (...m) => logs.push(m.map(String).join(" ")),
+      },
+    };
+
+    try {
+      const wrapped = `(async () => {\n${args.code}\n})()`;
+      const result = await vm.runInNewContext(wrapped, sandbox, { timeout: 30000 });
+      const output =
+        result !== undefined
+          ? typeof result === "string"
+            ? result
+            : JSON.stringify(result, null, 2)
+          : logs.join("\n") || "OK (aucune valeur retournée)";
+      return { content: [{ type: "text", text: output }] };
+    } catch (err) {
+      return {
+        isError: true,
+        content: [{ type: "text", text: `Erreur d'exécution: ${err.message}` }],
+      };
+    }
+  }
+
+  throw new Error(`Outil inconnu: ${name}`);
+});
+
+async function shutdown() {
+  for (const client of clients.values()) {
+    try {
+      await client.close();
+    } catch {}
+  }
+  process.exit(0);
+}
+
+process.on("SIGINT", shutdown);
+process.on("SIGTERM", shutdown);
+
+const transport = new StdioServerTransport();
+await server.connect(transport);

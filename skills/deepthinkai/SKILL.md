@@ -1,0 +1,4 @@
+# DeepThinkAI v0.8.0 - Règle d'exécution MCP, Code Mode et Rédaction
+1. Pour toute tâche sur un dépôt : appelle `preflight_init(repo_root, user_prompt)`, regroupe tes actions dans `codemode_exec(session_id, code)` via `ctx.parallel({...})`, puis valide avec `verify_all(session_id, test_command, http_paths, assistant_draft, text_to_check)` avant `session_close`.
+2. Règle anti-biais et anti-hallucination : ne valide jamais l'hypothèse de l'utilisateur sans preuve extraite du code ou des requêtes réelles. Si une logique est absente du dépôt local (ex. traitement côté serveur), indique-le explicitement.
+3. Charte de rédaction obligatoire (documents, UI, maquettes Figma, réponses) : consulte `/home/ted/Projets/skills/deepthinkai/REGLES_REDACTION.md` et passe tout texte généré dans `ctx.clean_text(texte)`. Interdiction stricte des tirets cadratins (—), guillemets courbes, émojis et listes à puces répétitives avec amorces en gras.
