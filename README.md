@@ -13,7 +13,7 @@ Architecture unifiee pour agents de codage IA (VS Code, GitHub Copilot, Codex, A
 Prerequis : Python 3.10+, Node.js 20+ et Git (`install.py` installe automatiquement les dependances Node et le paquet `@trailhq/trail-code`).
 
 ```bash
-git clone [https://github.com/Sokateclo/zero-bloat-ai-harness.git](https://github.com/Sokateclo/zero-bloat-ai-harness.git)
+git clone https://github.com/Sokateclo/zero-bloat-ai-harness.git
 cd zero-bloat-ai-harness
 python install.py
 ```
