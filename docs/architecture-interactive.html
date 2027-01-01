@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="fr">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Architecture Interactive - Zero-Bloat AI Harness</title>
+<title>Interactive Architecture - Zero-Bloat AI Harness</title>
 <style>
   :root {
     --bg: #0b1120;
@@ -161,41 +161,41 @@
 <body>
 <header>
   <div>
-    <h1>Zero-Bloat AI Harness - Architecture Interactive</h1>
-    <p>Windows et Linux | VS Code, GitHub Copilot, Codex et Antigravity</p>
+    <h1>Zero-Bloat AI Harness - Interactive Architecture</h1>
+    <p>Windows &amp; Linux | VS Code, GitHub Copilot, Codex, and Antigravity</p>
   </div>
   <div class="filters">
-    <button class="filter-btn active" onclick="filterLayer('all', this)">Toutes les couches</button>
-    <button class="filter-btn" onclick="filterLayer('cadrage', this)">1. Cadrage</button>
-    <button class="filter-btn" onclick="filterLayer('router', this)">2. Routeur MCP</button>
-    <button class="filter-btn" onclick="filterLayer('sandbox', this)">3. Execution Isolee</button>
-    <button class="filter-btn" onclick="filterLayer('memory', this)">4. Relais & Memoire</button>
+    <button class="filter-btn active" onclick="filterLayer('all', this)">All Layers</button>
+    <button class="filter-btn" onclick="filterLayer('cadrage', this)">1. Scoping</button>
+    <button class="filter-btn" onclick="filterLayer('router', this)">2. MCP Router</button>
+    <button class="filter-btn" onclick="filterLayer('sandbox', this)">3. Isolated Edits</button>
+    <button class="filter-btn" onclick="filterLayer('memory', this)">4. Git Handoff</button>
   </div>
 </header>
 
 <div class="flow-bar">
-  <span>Flux obligatoire :</span>
+  <span>Execution flow:</span>
   <span class="step-pill">1. grill-me / plannotator</span>
-  <span>puis</span>
+  <span>-&gt;</span>
   <span class="step-pill">2. preflight_triage + trail</span>
-  <span>puis</span>
+  <span>-&gt;</span>
   <span class="step-pill">3. preflight_init + codemode_exec</span>
-  <span>puis</span>
+  <span>-&gt;</span>
   <span class="step-pill">4. verify_all + verify_gate + HANDOFF.md</span>
 </div>
 
 <div class="layout">
   <div class="canvas" id="canvas"></div>
   <aside>
-    <span class="badge" id="detail-layer">Architecture globale</span>
-    <h2 id="detail-title" style="margin:0;font-size:18px;">Selectionnez un composant</h2>
-    <div class="meta-box" id="detail-desc">Cliquez sur un bloc a gauche pour afficher son fichier source, son role dans l'economie de jetons et ses commandes exactes.</div>
+    <span class="badge" id="detail-layer">Global Architecture</span>
+    <h2 id="detail-title" style="margin:0;font-size:18px;">Select a component</h2>
+    <div class="meta-box" id="detail-desc">Click any card on the left to inspect its entry point, token-saving role, and commands.</div>
     <div class="meta-box">
-      <strong>Fichier / Point d'entree :</strong><br>
+      <strong>File / Entry Point:</strong><br>
       <code id="detail-file">install.py</code>
     </div>
     <div class="meta-box">
-      <strong>Outils / Commandes :</strong><br>
+      <strong>Tools / Commands:</strong><br>
       <span id="detail-tools">python install.py</span>
     </div>
   </aside>
@@ -206,110 +206,110 @@ const NODES = [
   {
     id: "agents",
     layer: "cadrage",
-    layerLabel: "1. Clients & Cadrage",
-    title: "Agents IA & IDE",
+    layerLabel: "1. Clients & Upfront Scoping",
+    title: "AI Coding Agents & IDEs",
     sub: "VS Code, Copilot, Codex, Antigravity",
     file: "install.py -> AGENTS.md / GEMINI.md / mcp.json",
-    tools: "Configuration unifiee Windows (%APPDATA%) et Linux (~/.config)",
-    desc: "Synchronise les memes regles et les memes serveurs MCP sur tous vos agents. Permet de changer d'IA gratuite des qu'un quota est atteint."
+    tools: "Unified setup across Windows (%APPDATA%) and Linux (~/.config)",
+    desc: "Synchronizes the exact same protocol and MCP servers across all your coding tools so you can switch agents whenever rate limits hit."
   },
   {
     id: "grill",
     layer: "cadrage",
-    layerLabel: "1. Clients & Cadrage",
+    layerLabel: "1. Clients & Upfront Scoping",
     title: "grill-me & plannotator",
-    sub: "Questions ciblees et revue web locale",
+    sub: "Targeted questions & local browser plan review",
     file: "skills/grill-me/SKILL.md + skills/plannotator/scripts/plannotator.py",
     tools: "python3 ~/.agents/skills/plannotator/scripts/plannotator.py",
-    desc: "Force l'agent a poser 3 a 5 questions courtes avant de coder et ouvre une interface web locale pour annoter un plan ligne par ligne."
+    desc: "Forces the agent to ask 3 to 5 clarifying questions before coding and opens a local web UI to annotate plans line by line."
   },
   {
     id: "last30",
     layer: "cadrage",
-    layerLabel: "1. Clients & Cadrage",
+    layerLabel: "1. Clients & Upfront Scoping",
     title: "last30days & archify",
-    sub: "Veille 30 jours et schemas HTML",
+    sub: "30-day issue lookup & HTML architecture maps",
     file: "skills/last30days/scripts/last30days.py + skills/archify/SKILL.md",
-    tools: "API GitHub Issues + Hacker News Algolia + export HTML autonome",
-    desc: "Recupere les correctifs recents des 30 derniers jours avant de deviner un contournement et genere des diagrammes interactifs sans dependance."
+    tools: "GitHub Issues API + Hacker News Algolia + standalone HTML export",
+    desc: "Fetches recent GitHub issues and HN threads from the past 30 days before guessing workarounds, and builds zero-dependency interactive diagrams."
   },
   {
     id: "codemode",
     layer: "router",
-    layerLabel: "2. Routeur MCP (code-mode)",
-    title: "Serveur code-mode (Node.js)",
-    sub: "Chargement paresseux en 5 outils",
+    layerLabel: "2. MCP Router (code-mode)",
+    title: "code-mode Server (Node.js)",
+    sub: "Lazy loading in 5 compact tools",
     file: "mcp-code-mode/index.js",
     tools: "preflight_triage, search_tools, run_code, verify_gate, save_lesson",
-    desc: "Evite de charger des dizaines de schemas JSON dans le contexte. L'agent decouvre et chaine les outils MCP via un bac a sable JavaScript."
+    desc: "Avoids loading dozens of verbose JSON tool schemas upfront. Agents discover and chain upstream MCP tools inside a lightweight JS sandbox."
   },
   {
     id: "trail",
     layer: "router",
-    layerLabel: "2. Routeur MCP (code-mode)",
+    layerLabel: "2. MCP Router (code-mode)",
     title: "Trail (@trailhq/trail-code)",
-    sub: "Cartographie AST sans appel LLM",
+    sub: "Local AST mapping with zero LLM calls",
     file: "mcp-code-mode/index.js (UPSTREAM_SERVERS.trail)",
     tools: "map, skeleton, callers, ask, blast, note",
-    desc: "Indexe localement les fonctions, classes et dependances du depot. Economise plus de 80 % des jetons de lecture de code."
+    desc: "Indexes functions, classes, and call graphs locally so agents inspect only relevant code slices instead of reading full files."
   },
   {
     id: "rea_rtk",
     layer: "router",
-    layerLabel: "2. Routeur MCP (code-mode)",
-    title: "REA, DevTools & Filtre RTK",
-    sub: "Binaire/APK, navigateur et logs compacts",
+    layerLabel: "2. MCP Router (code-mode)",
+    title: "REA, DevTools & RTK Log Filter",
+    sub: "Binary/APK inspection, browser debug & compact logs",
     file: "mcp-code-mode/index.js (rtkCompress)",
-    tools: "rea mcp, chrome-devtools-mcp, compression ANSI/repetitions",
-    desc: "Analyse les APK/binaires via REA, inspecte le rendu Chrome sur le port 9222 et compresse les logs repetitifs du terminal."
+    tools: "rea mcp, chrome-devtools-mcp, ANSI & repetition deduplication",
+    desc: "Inspects native/APK binaries via REA, connects to Chrome DevTools on port 9222, and collapses repetitive build/test output."
   },
   {
     id: "deepthink",
     layer: "sandbox",
-    layerLabel: "3. Execution Isolee (deepthinkai)",
-    title: "Snapshot Git Worktree",
-    sub: "Modifications isolees et anti-suppression",
+    layerLabel: "3. Isolated Execution (deepthinkai)",
+    title: "Git Worktree Snapshot",
+    sub: "Sandboxed edits & deletion guards",
     file: "mcp/server.py + skills/deepthinkai/scripts/preflight.py",
     tools: "preflight_init, codemode_exec, ctx.parallel, session_close",
-    desc: "Isole chaque modification dans un worktree Git temporaire avant promotion sur la branche principale et bloque les suppressions non autorisees."
+    desc: "Applies code edits inside an isolated temporary Git worktree before promoting to your working branch and blocks unauthorized file deletions."
   },
   {
     id: "guards",
     layer: "sandbox",
-    layerLabel: "3. Execution Isolee (deepthinkai)",
-    title: "Gardes Qualite & Benchmark",
-    sub: "Ponytail, RTK, Style et AutoResearch",
+    layerLabel: "3. Isolated Execution (deepthinkai)",
+    title: "Quality Guards & Benchmark Gate",
+    sub: "Diff bloat alert, text sanitizer & AutoResearch",
     file: "mcp/server.py + skills/deepthinkai/scripts/text_guard.py",
-    tools: "verify_all(benchmark_cmd), ctx.clean_text(), diff_bloat_warning (> 400 lignes)",
-    desc: "Nettoie la typographie, signale les diffs trop volumineux et execute un benchmark de performance avant de valider la promotion."
+    tools: "verify_all(benchmark_cmd), ctx.clean_text(), diff_bloat_warning (>400 lines)",
+    desc: "Normalizes generated typography, flags oversized diffs (>400 lines), and runs a benchmark command before promoting changes."
   },
   {
     id: "handoff",
     layer: "memory",
-    layerLabel: "4. Relais & Memoire Git",
+    layerLabel: "4. Git Handoff & Deliverables",
     title: ".ai-context/HANDOFF.md & NAPKIN.md",
-    sub: "Changement d'IA ou de PC sans perte",
+    sub: "Switch agents or OS without losing state",
     file: ".ai-context/HANDOFF.md + .ai-context/NAPKIN.md",
     tools: "git pull + trail build + preflight_triage",
-    desc: "Conserve l'etat exact du projet et les lecons apprises dans Git. Permet de passer de Windows a Linux ou de Codex a Copilot instantanement."
+    desc: "Tracks current task progress and project lessons in Git so switching from Codex to Copilot or Linux to Windows resumes immediately."
   },
   {
     id: "office",
     layer: "memory",
-    layerLabel: "4. Relais & Memoire Git",
-    title: "office-pdf-docs & Guide PDF",
-    sub: "Export Word, PPTX, Excel et PDF",
-    file: "skills/office-pdf-docs/scripts/office_helper.py + GUIDE_HARNESS_IA.pdf",
+    layerLabel: "4. Git Handoff & Deliverables",
+    title: "office-pdf-docs & User Guide",
+    sub: "Clean Word, PPTX, Excel & PDF generation",
+    file: "skills/office-pdf-docs/scripts/office_helper.py + USER_GUIDE.pdf",
     tools: "python-docx, python-pptx, openpyxl, fpdf2, pypdf",
-    desc: "Genere des livrables bureautiques et PDF propres dans un environnement virtuel Python isole sans polluants typographiques."
+    desc: "Generates formatted office documents and PDF guides inside an isolated Python virtual environment."
   }
 ];
 
 const LAYERS = [
-  { key: "cadrage", label: "1. Clients & Cadrage" },
-  { key: "router", label: "2. Routeur MCP (code-mode)" },
-  { key: "sandbox", label: "3. Execution Isolee (deepthinkai)" },
-  { key: "memory", label: "4. Relais Git & Livrables" }
+  { key: "cadrage", label: "1. Clients & Upfront Scoping" },
+  { key: "router", label: "2. MCP Router (code-mode)" },
+  { key: "sandbox", label: "3. Isolated Execution (deepthinkai)" },
+  { key: "memory", label: "4. Git Handoff & Deliverables" }
 ];
 
 function render() {

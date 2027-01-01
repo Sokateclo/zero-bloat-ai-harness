@@ -12,6 +12,7 @@ HOME = Path.home()
 IS_WIN = os.name == "nt"
 TRAIL_NPM_PKG = "@trailhq/trail-code"
 
+
 def find_bin(name: str) -> str:
     candidates = [f"{name}.cmd", f"{name}.exe", name] if IS_WIN else [name]
     for c in candidates:
@@ -20,24 +21,26 @@ def find_bin(name: str) -> str:
             return str(Path(found).resolve())
     return ""
 
+
 def ensure_dependencies():
     npm_bin = find_bin("npm")
     if not npm_bin:
-        raise RuntimeError("npm est introuvable. Installe Node.js 20+ avant de lancer install.py.")
+        raise RuntimeError("npm not found. Please install Node.js 20+ before running install.py.")
 
     cm_dir = REPO_ROOT / "mcp-code-mode"
     if (cm_dir / "package.json").exists() and not (cm_dir / "node_modules").exists():
-        print(f"[1/4] Installation des dependances Node dans {cm_dir}...")
+        print(f"[1/4] Installing Node dependencies in {cm_dir}...")
         subprocess.run([npm_bin, "install"], cwd=str(cm_dir), check=True)
     else:
-        print("[1/4] Dependances Node deja presentes.")
+        print("[1/4] Node dependencies already installed.")
 
     if not find_bin("trail"):
-        print(f"[1b/4] Installation globale de {TRAIL_NPM_PKG}...")
+        print(f"[1b/4] Installing {TRAIL_NPM_PKG} globally...")
         subprocess.run([npm_bin, "install", "-g", TRAIL_NPM_PKG], check=True)
 
+
 def install_skills():
-    print("[2/4] Installation des skills...")
+    print("[2/4] Installing 10 workflow skills...")
     src_skills = REPO_ROOT / "skills"
     targets = [
         HOME / ".agents" / "skills",
@@ -56,6 +59,7 @@ def install_skills():
                 shutil.rmtree(dest)
             shutil.copytree(item, dest, ignore=shutil.ignore_patterns(".venv", "__pycache__"))
 
+
 def write_json_merge(path: Path, top_key: str, servers: dict):
     path.parent.mkdir(parents=True, exist_ok=True)
     data = {}
@@ -67,8 +71,9 @@ def write_json_merge(path: Path, top_key: str, servers: dict):
     data.setdefault(top_key, {}).update(servers)
     path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
 
+
 def configure_mcp():
-    print("[3/4] Configuration MCP (VS Code, Copilot, Codex, Antigravity)...")
+    print("[3/4] Configuring MCP servers (VS Code, Copilot, Codex, Antigravity)...")
     py_bin = str(Path(sys.executable).resolve())
     node_bin = find_bin("node") or "node"
     trail_bin = find_bin("trail") or ("trail.cmd" if IS_WIN else "trail")
@@ -118,36 +123,39 @@ url = "https://mcp.figma.com/mcp"
 """
         codex_cfg.write_text(existing.rstrip() + "\n" + block, encoding="utf-8")
 
-def install_global_rules():
-    print("[4/4] Deploiement des regles globales unifiees...")
-    rules_path = str((REPO_ROOT / "skills" / "deepthinkai" / "REGLES_REDACTION.md").resolve())
-    rule_text = f"""# Protocole Unifie : Cadrage, Cartographie (Trail) et Execution Securisee (DeepThinkAI)
 
-1. **Cadrage prealable (`grill-me` / `grill-with-docs` / `plannotator`)** : Avant d'ecrire du code, lis `CAHIER_DES_CHARGES.md`, `.ai-context/HANDOFF.md` et `.ai-context/NAPKIN.md`. Si une specification manque, pose 2 a 4 questions courtes. Pour un plan multi-fichiers complexe, propose une revue interactive avec `plannotator` avant d'ouvrir le snapshot.
-2. **Triage, Veille et Cartographie (`code-mode` + `trail` + `last30days`)** :
-   - Appelle `preflight_triage(project_path, task_goal)` en debut de session.
-   - Interroge `trail` via `run_code` (`ask`, `skeleton`, `callers`, `map`, `blast`) avant de lire des fichiers entiers. Pour les binaires/APK, utilise `rea`.
-   - Face a une erreur de build ou une API recente, lance le skill `last30days` avant de deviner un contournement.
-3. **Modification isolee et anti-traces (`deepthinkai`)** :
-   - Utilise `preflight_init` -> `codemode_exec` (`ctx.parallel`) pour toute modification de code.
-   - Applique strictement `{rules_path}` et passe tout texte genere (documents, UI, Figma) dans `ctx.clean_text()`.
-   - Utilise `archify` pour les diagrammes interactifs HTML et `office-pdf-docs` pour les fichiers Word, PowerPoint, Excel et PDF.
-4. **Validation et Memoire** :
-   - Appelle `verify_all` (`deepthinkai`) puis `verify_gate` (`code-mode`) avant de cloturer.
-   - Enregistre toute regle durable via `save_lesson` (`NAPKIN.md` ou `GLOBAL_LESSONS.md`) et `trail note`.
+def install_global_rules():
+    print("[4/4] Deploying unified global agent instructions...")
+    rules_path = str((REPO_ROOT / "skills" / "deepthinkai" / "REGLES_REDACTION.md").resolve())
+    rule_text = f"""# Unified Protocol: Scoping, AST Mapping (Trail), and Isolated Execution (DeepThinkAI)
+
+1. **Upfront Scoping (`grill-me` / `plannotator`)**: Before writing code, read `CAHIER_DES_CHARGES.md`, `.ai-context/HANDOFF.md`, and `.ai-context/NAPKIN.md`. Ask 2 to 4 concise clarifying questions if specs are missing. For multi-file plans, offer an interactive review with `plannotator` before opening a worktree snapshot.
+2. **Triage, Recent Issue Lookup, and Mapping (`code-mode` + `trail` + `last30days`)**:
+   - Call `preflight_triage(project_path, task_goal)` at the start of each session.
+   - Query `trail` via `run_code` (`ask`, `skeleton`, `callers`, `map`, `blast`) before reading full files. Use `rea` for native binaries or APKs.
+   - On unfamiliar build errors or recent API changes, run `last30days` before guessing workarounds.
+3. **Isolated Edits & Typography Hygiene (`deepthinkai`)**:
+   - Use `preflight_init` -> `codemode_exec` (`ctx.parallel`) for code edits.
+   - Enforce `{rules_path}` and sanitize generated prose through `ctx.clean_text()`.
+   - Use `archify` for interactive HTML architecture diagrams and `office-pdf-docs` for Word, PowerPoint, Excel, and PDF deliverables.
+4. **Verification & Shared Memory**:
+   - Run `verify_all` (`deepthinkai`) followed by `verify_gate` (`code-mode`) before closing.
+   - Persist durable project lessons via `save_lesson` (`NAPKIN.md` or `GLOBAL_LESSONS.md`) and `trail note`.
 """
     for dest in (HOME / ".codex" / "AGENTS.md", HOME / ".gemini" / "GEMINI.md"):
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_text(rule_text, encoding="utf-8")
     (REPO_ROOT / "AGENTS.md").write_text(rule_text, encoding="utf-8")
 
+
 def main():
-    print(f"=== Installation Zero-Bloat AI Harness ({platform.system()}) ===")
+    print(f"=== Installing Zero-Bloat AI Harness ({platform.system()}) ===")
     ensure_dependencies()
     install_skills()
     configure_mcp()
     install_global_rules()
-    print("\nInstallation terminee ! Recharge VS Code (Developer: Reload Window) et actualise MCP dans Antigravity.")
+    print("\nInstallation complete! Reload VS Code (Developer: Reload Window) and refresh MCP servers in Antigravity.")
+
 
 if __name__ == "__main__":
     main()

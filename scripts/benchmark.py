@@ -59,7 +59,6 @@ def main():
             skel_chars += len(content)
     ast_ms = (time.perf_counter() - t0) * 1000
 
-    # Simulation d'un log de build/test bruyant (120 lignes repetitives + codes ANSI)
     noisy_lines = ["\x1b[33mnpm warn deprecated inflight@1.0.6: memory leak\x1b[0m"] * 60
     noisy_lines += ["\x1b[32m[test] PASS unit/session_guard_test.py (14ms)\x1b[0m"] * 60
     noisy_log = "\n".join(noisy_lines)
@@ -71,15 +70,15 @@ def main():
     ast_saving = (1 - (skel_chars / max(raw_chars, 1))) * 100
     rtk_saving = (1 - (len(compact_log) / max(len(noisy_log), 1))) * 100
 
-    print("=== Zero-Bloat AI Harness | Benchmark Reproductible ===")
-    print(f"1. Cartographie AST ({len(py_files)} fichiers Python en {ast_ms:.2f} ms)")
-    print(f"   - Lecture brute : {raw_chars:,} chars (~{raw_chars // 4:,} tokens)")
-    print(f"   - Squelette AST : {skel_chars:,} chars (~{skel_chars // 4:,} tokens)")
-    print(f"   - Reduction     : -{ast_saving:.1f} %")
-    print(f"2. Compression des logs terminal RTK ({rtk_ms:.2f} ms)")
-    print(f"   - Log brut      : {len(noisy_log):,} chars (120 lignes)")
-    print(f"   - Log compresse : {len(compact_log):,} chars (2 lignes)")
-    print(f"   - Reduction     : -{rtk_saving:.1f} %")
+    print("=== Zero-Bloat AI Harness | Reproducible Benchmark ===")
+    print(f"1. AST Skeleton Mapping ({len(py_files)} Python files in {ast_ms:.2f} ms)")
+    print(f"   - Raw file read : {raw_chars:,} chars (~{raw_chars // 4:,} tokens)")
+    print(f"   - AST skeleton  : {skel_chars:,} chars (~{skel_chars // 4:,} tokens)")
+    print(f"   - Reduction     : -{ast_saving:.1f}%")
+    print(f"2. RTK Terminal Log Compression ({rtk_ms:.2f} ms)")
+    print(f"   - Raw log       : {len(noisy_log):,} chars (120 lines)")
+    print(f"   - Compact log   : {len(compact_log):,} chars (2 lines)")
+    print(f"   - Reduction     : -{rtk_saving:.1f}%")
 
 
 if __name__ == "__main__":
