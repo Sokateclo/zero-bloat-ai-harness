@@ -40,11 +40,14 @@ Then reload VS Code (`Ctrl+Shift+P` -> `Developer: Reload Window`).
 
 ## Reproducible Benchmarks
 
-Run the bundled benchmark script to measure AST skeleton size reduction and RTK terminal log compression on this repository:
+Measured directly on this repository via `python3 scripts/benchmark.py`:
 
-```bash
-python3 scripts/benchmark.py
-```
+| Metric | Raw Input | Harness Output | Reduction | Runtime |
+| :--- | :--- | :--- | :--- | :--- |
+| **AST Skeleton Mapping** (8 Python files) | 82,305 chars (~20,576 tokens) | 1,541 chars (~385 tokens) | **-98.1%** | 8.83 ms |
+| **RTK Terminal Log Compression** (120 lines) | 6,719 chars (120 lines) | 105 chars (2 lines) | **-98.4%** | 0.31 ms |
+
+![Reproducible Benchmark Output](docs/screenshots/benchmark.png)
 
 ## Documentation
 
